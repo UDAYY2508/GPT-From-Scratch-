@@ -13,8 +13,7 @@ class MiniGPTInference:
         # Locate checkpoint in project root
         project_root = Path(__file__).resolve().parent.parent
 
-        checkpoint_path = project_root / "minigpt_64d_4layer.pt"
-
+        checkpoint_path = project_root / "checkpoints" / "minigpt_64d_4layer.pt"
         # Load saved checkpoint
         checkpoint = torch.load(
             checkpoint_path,
