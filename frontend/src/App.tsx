@@ -1,100 +1,76 @@
-
-import { useState } from "react";
+import { useState } from 'react';
+import { AppShell } from './components/layout/AppShell';
+import { ArchitectureExplorer } from './features/architecture/ArchitectureExplorer';
+import { AttentionExplorer } from './features/attention/AttentionExplorer';
+import { Chapter1Foundations } from './features/chapters/Chapter1Foundations';
+import { Chapter2Tokenization } from './features/chapters/Chapter2Tokenization';
+import { Chapter3SelfAttention } from './features/chapters/Chapter3SelfAttention';
+import { Chapter4MultiHead } from './features/chapters/Chapter4MultiHead';
+import { Chapter5TransformerBlock } from './features/chapters/Chapter5TransformerBlock';
+import { Chapter6ArchitectureTraining } from './features/chapters/Chapter6ArchitectureTraining';
+import { Chapter7Inference } from './features/chapters/Chapter7Inference';
+import { GenerationPlayground } from './features/generation/GenerationPlayground';
+import { OverviewPage } from './features/overview/OverviewPage';
+import { TensorVisualizer } from './features/tensors/TensorVisualizer';
+import { TrainingLab } from './features/training/TrainingLab';
+import { useBackendStatus } from './hooks/useBackendStatus';
+import type { SectionId } from './types/lab';
 
 function App() {
-  const [prompt, setPrompt] = useState("Alice was");
-  const [maxTokens, setMaxTokens] = useState(200);
-  const [generatedText, setGeneratedText] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  async function handleGenerate() {
-    setLoading(true);
-    setError("");
-    setGeneratedText("");
+  const [activeSection, setActiveSection] = useState<SectionId>('overview');
+  const { status: apiStatus, refresh: refreshApi } = useBackendStatus();
 
-    try {
-      const response = await fetch("http://127.0.0.1:8000/generate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          prompt: prompt,
-          max_new_tokens: maxTokens,
-        }),
-      });
+  const navigateTo = (section: SectionId) => {
+    setActiveSection(section);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Something went wrong.");
-      }
-
-      setGeneratedText(data.generated_text);
-
-    } catch (err) {
-      setError(err.message);
-
-    } finally {
-      setLoading(false);
-    }
-  }
   return (
-    <main className="container">
-      <header>
-        <h1>MiniGPT</h1>
-        <p>A character-level GPT model trained from scratch.</p>
-      </header>
-
-      <section className="playground">
-        <label htmlFor="prompt">Your prompt</label>
-
-        <textarea
-          id="prompt"
-          value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Start writing..."
-          rows={5}
+    <AppShell
+      activeSection={activeSection}
+      onSelectSection={navigateTo}
+      apiStatus={apiStatus}
+      onRefreshApi={() => void refreshApi()}
+    >
+      {activeSection === 'overview' && (
+        <OverviewPage apiStatus={apiStatus} onNavigate={navigateTo} />
+      )}
+      {activeSection === 'chapter-1' && (
+        <Chapter1Foundations onNavigate={navigateTo} />
+      )}
+      {activeSection === 'chapter-2' && (
+        <Chapter2Tokenization onNavigate={navigateTo} />
+      )}
+      {activeSection === 'chapter-3' && (
+        <Chapter3SelfAttention onNavigate={navigateTo} />
+      )}
+      {activeSection === 'chapter-4' && (
+        <Chapter4MultiHead onNavigate={navigateTo} />
+      )}
+      {activeSection === 'chapter-5' && (
+        <Chapter5TransformerBlock onNavigate={navigateTo} />
+      )}
+      {activeSection === 'chapter-6' && (
+        <Chapter6ArchitectureTraining onNavigate={navigateTo} />
+      )}
+      {activeSection === 'chapter-7' && (
+        <Chapter7Inference
+          apiStatus={apiStatus}
+          onNavigate={navigateTo}
+          onRefreshApi={() => void refreshApi()}
         />
-
-        <div className="controls">
-          <label htmlFor="tokens">
-            New tokens: {maxTokens}
-          </label>
-
-          <input
-            id="tokens"
-            type="range"
-            min="1"
-            max="500"
-            value={maxTokens}
-            onChange={(event) =>
-              setMaxTokens(Number(event.target.value))
-            }
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleGenerate}
-          disabled={loading || !prompt.trim()}
-        >
-          {loading ? "Generating..." : "Generate"}
-        </button>
-
-
-        <div className="output">
-          <h2>Generated text</h2>
-
-          {error && <p className="error">{error}</p>}
-
-          <p>
-            {generatedText || "Your generated text will appear here..."}
-          </p>
-        </div>
-
-      </section>
-    </main>
+      )}
+      {activeSection === 'architecture' && <ArchitectureExplorer />}
+      {activeSection === 'tensors' && <TensorVisualizer />}
+      {activeSection === 'attention' && <AttentionExplorer />}
+      {activeSection === 'training' && <TrainingLab />}
+      {activeSection === 'generation' && (
+        <GenerationPlayground
+          apiStatus={apiStatus}
+          onRefreshApi={() => void refreshApi()}
+        />
+      )}
+    </AppShell>
   );
 }
 
